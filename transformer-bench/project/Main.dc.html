@@ -230,9 +230,9 @@ th:first-child,td:first-child{text-align:left}
     <div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
       <div class="play" style="padding:12px 14px">
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px">
-          <div role="status" aria-label="Transformer type indicator" style="display:flex;border:1.5px solid #123b73;border-radius:999px;overflow:hidden;background:#fff">
+          <div role="group" aria-label="Transformer type" style="display:flex;border:1.5px solid #123b73;border-radius:999px;overflow:hidden;background:#fff">
             <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
-              <span aria-current="{{m.on}}" style="font:700 15px 'Trebuchet MS',Arial,sans-serif;padding:9px 22px;min-height:40px;display:inline-flex;align-items:center;cursor:default;background:{{m.bg}};color:{{m.fg}}">{{m.label}}</span>
+              <button type="button" aria-pressed="{{m.on}}" onClick="{{m.pick}}" style="font:700 15px 'Trebuchet MS',Arial,sans-serif;border:none;cursor:pointer;padding:9px 22px;min-height:40px;background:{{m.bg}};color:{{m.fg}}">{{m.label}}</button>
             </sc-for>
           </div>
         </div>
