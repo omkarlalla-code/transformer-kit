@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transformer Bench</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+<style>
+body{margin:0}
+.sim{background:#c6e3f6;color:#111;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.35;padding:16px;display:flex;flex-direction:column;gap:16px;min-height:100%;box-sizing:border-box}
+.sim *{box-sizing:border-box}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;width:100%;max-width:1248px;margin:0 auto}
+.panel{background:#fdfbe0;border:1.5px solid #6d6d6d;border-radius:8px;padding:12px 14px}
+.ptitle{margin:0 0 8px;font-size:18px;font-weight:700;color:#111}
+.play{background:#f4fbff;border:1.5px solid #6d8aa0;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+.valbox{display:flex;align-items:center;gap:4px;font-size:15px}
+.valbox input{width:68px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;background:#fff;border:1.5px solid #555;border-radius:4px;padding:3px 6px;color:#111}
+.step{width:36px;height:36px;border-radius:50%;border:1.5px solid #555;background:linear-gradient(#fff,#dfe6ee);color:#111;font:700 20px/1 "Trebuchet MS",Arial,sans-serif;cursor:pointer;padding:0;flex:none}
+.step:hover{background:#fff6b8}
+.step:active{background:#ffe97a}
+.btn{font:700 15px "Trebuchet MS",Arial,sans-serif;color:#111;background:linear-gradient(#fff,#dde5ee);border:1.5px solid #555;border-radius:7px;padding:8px 14px;cursor:pointer;min-height:40px}
+.btn:hover{background:#fff6b8}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sel{background:#2f6fc7;color:#fff;border-color:#123b73}
+.btn.go{background:linear-gradient(#ffd766,#f3a81d);border-color:#7a4d00}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:8px;border-radius:4px;background:#5b6672;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:30px;border-radius:5px;border:1.5px solid #0f2f5c;background:linear-gradient(90deg,#3d82da 42%,#fff 42% 58%,#3d82da 58%)}
+input[type=range]::-moz-range-thumb{width:15px;height:27px;border-radius:5px;border:1.5px solid #0f2f5c;background:linear-gradient(90deg,#3d82da 42%,#fff 42% 58%,#3d82da 58%)}
+input[type=checkbox]{width:20px;height:20px;accent-color:#2f6fc7;margin:2px 0 0;flex:none}
+button:focus-visible,input:focus-visible{outline:3px solid #ff8c00;outline-offset:2px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-variant-numeric:tabular-nums}
+th{background:#2f5f9e;color:#fff;font-size:13px;padding:7px 8px;text-align:right;white-space:nowrap}
+td{padding:6px 8px;border-top:1px solid #c9c6a0;text-align:right;font-size:15px;background:#fffef3}
+th:first-child,td:first-child{text-align:left}
+.tag{font-size:11px;font-weight:700;text-transform:uppercase;color:#7a4d00;border:1px solid #7a4d00;border-radius:4px;padding:0 4px;margin-left:6px}
+.del{border:none;background:none;font-size:20px;color:#444;cursor:pointer;padding:2px 10px}
+.scope{position:relative;display:grid;gap:12px;padding:14px 18px;border-radius:14px;background:linear-gradient(#e6e1cd,#cbc5ae);border:1.5px solid #8f8a78;box-shadow:inset 0 1px 0 #fffb,0 6px 14px #0004;color:#2b2a25;width:100%}
+.scope.mini{grid-template-columns:minmax(0,1fr) 250px;grid-template-areas:"nm nm" "scr lft" "scr rgt"}
+.scope.full{grid-template-columns:minmax(0,1fr) 260px;grid-template-areas:"nm nm" "scr lft" "scr rgt" "mtr mtr";width:min(98vw,calc((100vh - 60px)*1.75));padding:24px 30px;gap:18px}
+.mtr{grid-area:mtr;display:none;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:10px 14px 8px;border-radius:12px;background:linear-gradient(#b7b19d,#d6d0bb);box-shadow:inset 0 3px 8px #0007,inset 0 -1px 0 #fff9;border:1.5px solid #6f6a5a}
+.scope.full .mtr{display:flex}
+.mc{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mc .lcd{font-size:19px;text-align:right;padding:5px 8px}
+.haz{flex:1 1 100%;margin:0;font:700 13px "Trebuchet MS",Arial,sans-serif;color:#ffd9c2;background:#4a1608;border:1.5px solid #c2410c;border-radius:4px;padding:5px 10px}
+.fml{flex:1 1 100%;margin:0;text-align:center;font:italic 700 13px "Trebuchet MS",Arial,sans-serif;letter-spacing:.04em;color:#3a382f}
+.nm{grid-area:nm;display:flex;justify-content:space-between;gap:12px;padding:0 14px}
+.scr{grid-area:scr;min-width:0;display:flex;align-items:center}.scr svg{min-width:0}
+.lft{grid-area:lft;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.rgt{grid-area:rgt;display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.rgt>div{align-self:center}
+.lft .pb{padding:8px 10px;gap:6px}
+@container (max-width:640px){.scope.mini{grid-template-columns:minmax(0,1fr);grid-template-areas:"nm" "scr" "lft" "rgt"}.scope.mini .rgt{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center}}
+.bezel{background:linear-gradient(#b7b19d,#d6d0bb);border-radius:12px;padding:12px 14px 8px;box-shadow:inset 0 3px 8px #0007,inset 0 -1px 0 #fff9;border:1.5px solid #6f6a5a}
+.screw{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9a9585 60%,#6b665a);box-shadow:0 1px 1px #0006}
+.screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:#4a463c;transform:rotate(35deg)}
+.led{width:11px;height:11px;border-radius:50%;border:1px solid #333;display:inline-block;flex:none}
+.pb{display:flex;align-items:center;gap:8px;justify-content:flex-start;font:700 14px "Trebuchet MS",Arial,sans-serif;letter-spacing:.05em;color:#2b2a25;background:linear-gradient(#f4f0e1,#cdc7b1);border:1px solid #6f6a5a;border-bottom-width:3px;border-radius:6px;box-shadow:0 2px 0 #8f8a78,inset 0 1px 0 #fff;padding:8px 14px;min-height:46px;cursor:pointer}
+.pb:hover{background:linear-gradient(#fbf8ec,#d6d0ba)}
+.pb[aria-pressed="true"]{box-shadow:inset 0 2px 5px #0006;background:linear-gradient(#cfc9b3,#e2dec9);border-bottom-width:1px;transform:translateY(2px)}
+.etch{font:700 12px "Trebuchet MS",Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#3a382f}
+.lcd{font:700 15px ui-monospace,Menlo,Consolas,monospace;background:#10242b;border:1.5px solid #5a574a;border-radius:4px;padding:4px 8px;text-align:center;font-variant-numeric:tabular-nums}
+.scope.mini .rd{display:none}
+.kwrap{position:relative;width:104px;height:104px}
+.scope.full .kwrap{width:180px;height:180px}
+.kin{position:absolute;left:0;top:0;width:100%!important;height:100%!important;opacity:0;margin:0;cursor:ew-resize;-webkit-appearance:none;appearance:none;background:transparent!important}
+.kwrap:focus-within{outline:3px solid #ff8c00;outline-offset:2px;border-radius:50%}
+.rov{position:fixed;inset:0;z-index:100;background:#59626e;overflow:auto;padding:14px;box-sizing:border-box}
+.rbar{width:210mm;max-width:100%;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:flex-end}
+.rbar .hint{flex:1 1 220px;color:#e8edf2;font-size:13px}
+.sheet{width:210mm;max-width:100%;margin:0 auto 24px;background:#fff;color:#000;padding:20mm 22mm;box-sizing:border-box;font-family:"STIX Two Text","Latin Modern Roman","Computer Modern",Georgia,"Times New Roman",serif;font-size:11pt;line-height:1.38;text-align:justify;box-shadow:0 4px 22px #0007;hyphens:auto}
+.sheet *{box-sizing:border-box}
+.sheet p{margin:0 0 6pt}
+.sheet h2{font-size:12.5pt;font-weight:700;margin:15pt 0 5pt;text-align:left;color:#000;break-after:avoid}
+.sheet sub{font-size:70%;line-height:0}
+.sheet .rhead{display:grid;grid-template-columns:24mm minmax(0,1fr) 24mm;align-items:center;gap:6mm;padding-bottom:4mm;border-bottom:1.2pt solid #000}
+.sheet .rhead img{display:block;height:31mm;width:auto}
+.sheet .rtitle{text-align:center}
+.sheet .rsch{font-size:20pt;font-weight:700;line-height:1.2}
+.sheet .rproj{font-size:12.5pt;margin-top:2pt}
+.sheet .rsub{font-size:12.5pt;font-style:italic}
+.sheet .rdoc{text-align:center;font-size:15pt;font-weight:700;margin:12pt 0 8pt;letter-spacing:.02em}
+.sheet .rmeta{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:2pt 10pt;font-size:11pt;margin-bottom:6pt;text-align:left}
+.sheet .rmeta b{font-weight:700}
+.sheet .eq{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:5pt 0;text-align:center}
+.sheet .eq span:last-child{text-align:right}
+.sheet figure{margin:8pt 0;break-inside:avoid;text-align:center}
+.sheet figcaption,.sheet .cap{font-size:10pt;text-align:center;margin-top:4pt;line-height:1.3}
+.sheet .cap{margin:8pt 0 3pt;break-after:avoid}
+.sheet table{width:100%;min-width:0;border-collapse:collapse;font-variant-numeric:tabular-nums;break-inside:avoid}
+.sheet th{background:none;color:#000;font-size:10.5pt;font-weight:700;text-align:right;padding:3pt 6pt;border-top:1.2pt solid #000;border-bottom:.7pt solid #000;white-space:normal}
+.sheet td{background:none;font-size:10.5pt;text-align:right;padding:2pt 6pt;border:none}
+.sheet th:first-child,.sheet td:first-child{text-align:center}
+.sheet tbody tr:last-child td{border-bottom:1.2pt solid #000}
+.sheet .t2 td:first-child,.sheet .t2 th:first-child{text-align:left}
+.sheet .t2 td:last-child{text-align:left}
+.sheet .sig{display:grid;grid-template-columns:1fr 1fr;gap:24mm;margin-top:26mm;break-inside:avoid;font-size:10.5pt;text-align:center}
+.sheet .sig div{border-top:.8pt solid #000;padding-top:3pt}
+@page{size:A4;margin:20mm 20mm 22mm;@bottom-center{content:"Page " counter(page) " of " counter(pages);font:9pt "STIX Two Text",Georgia,serif}@top-center{content:"The Kalyani School, Pune  ·  Step-Up and Step-Down Transformer Bench";font:9pt "STIX Two Text",Georgia,serif}}
+@page :first{@top-center{content:none}}
+@media print{.sim{background:#fff!important;padding:0!important;display:block!important;min-height:0!important}.sim>*:not(.rov){display:none!important}.rov{position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}.rbar{display:none!important}.sheet{box-shadow:none!important;width:auto!important;max-width:none!important;padding:0!important;margin:0!important}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="sim">
+  <sc-if value="{{showReport}}" hint-placeholder-val="{{ false }}">
+  <div class="rov">
+    <div class="rbar">
+      <span class="hint">Print preview, A4. In the print window choose “Save as PDF” or a printer. If no print window opens, open this artifact in its own browser tab and try again.</span>
+      <button type="button" class="btn go" onClick="{{printReport}}">Print / Save as PDF</button>
+      <button type="button" class="btn" onClick="{{closeReport}}">Close</button>
+    </div>
+    <div class="sheet">
+      <div class="rhead">
+        <img src="/_blob/7583dfcd4c8e42475d400a2c5f3ea1c0" alt="The Kalyani School logo">
+        <div class="rtitle"><div class="rsch">The Kalyani School, Pune</div><div class="rproj">Physics Investigatory Project</div><div class="rsub">Step-Up and Step-Down Transformer Bench</div></div>
+        <div aria-hidden="true"></div>
+      </div>
+      <div class="rdoc">Investigatory Project Report</div>
+      <div class="rmeta"><b>Name</b><span>Omkar Nitin Lalla</span><b>Class</b><span>XII-A</span><b>Guide</b><span>Ms. Vandana Sharma</span><b>Date</b><span>{{rDate}}</span></div>
+
+      <h2>1&nbsp;&nbsp;Aim</h2>
+      <p>To study how a transformer changes voltage and current, by varying the number of turns on the primary and secondary coils of a simulated transformer bench, and to find the efficiency of a step-up and a step-down transformer.</p>
+
+      <h2>2&nbsp;&nbsp;Theory</h2>
+      <p>A transformer works by mutual induction between two coils wound on a laminated iron core. An alternating voltage <i>V</i><sub>p</sub> across the primary coil of <i>N</i><sub>p</sub> turns sets up a changing magnetic flux in the core, which induces a voltage <i>V</i><sub>s</sub> in the secondary coil of <i>N</i><sub>s</sub> turns. For an ideal transformer,</p>
+      <div class="eq"><span></span><span><i>V</i><sub>s</sub> / <i>V</i><sub>p</sub> = <i>N</i><sub>s</sub> / <i>N</i><sub>p</sub> = <i>I</i><sub>p</sub> / <i>I</i><sub>s</sub></span><span>(1)</span></div>
+      <p>The transformer is a step-up transformer when <i>N</i><sub>s</sub> &gt; <i>N</i><sub>p</sub> and a step-down transformer when <i>N</i><sub>s</sub> &lt; <i>N</i><sub>p</sub>. The efficiency is the ratio of output power to input power,</p>
+      <div class="eq"><span></span><span>η = (<i>V</i><sub>s</sub> <i>I</i><sub>s</sub>) / (<i>V</i><sub>p</sub> <i>I</i><sub>p</sub>) × 100%</span><span>(2)</span></div>
+      <p>The simulated bench includes winding resistance, core loss and flux leakage, so the measured ratio <i>V</i><sub>s</sub> / <i>V</i><sub>p</sub> falls slightly below <i>N</i><sub>s</sub> / <i>N</i><sub>p</sub> and the efficiency is less than 100%. The secondary output is kept at or below 36 V, which is the safe limit for a school laboratory.</p>
+
+      <h2>3&nbsp;&nbsp;Bench settings</h2>
+      <div class="cap">Table 1: Settings of the simulated bench when this report was printed.</div>
+      <table class="t2" aria-label="Bench settings">
+        <thead><tr><th style="text-align:left">Quantity</th><th style="text-align:left">Setting</th></tr></thead>
+        <tbody>
+          <sc-for list="{{rSet}}" as="s" hint-placeholder-count="7"><tr><td>{{s.k}}</td><td style="text-align:left">{{s.v}}</td></tr></sc-for>
+        </tbody>
+      </table>
+
+      <h2>4&nbsp;&nbsp;Observations</h2>
+      <div class="cap">Table 2: Observations for the step-up transformer.</div>
+      <sc-if value="{{rUpNone}}" hint-placeholder-val="{{ false }}"><p style="font-style:italic">No step-up readings were recorded.</p></sc-if>
+      <sc-if value="{{rUpHas}}" hint-placeholder-val="{{ true }}">
+      <table aria-label="Step-up observations">
+        <thead><tr><th>No.</th><th><i>V</i><sub>p</sub> (V)</th><th><i>I</i><sub>p</sub> (A)</th><th><i>V</i><sub>s</sub> (V)</th><th><i>I</i><sub>s</sub> (A)</th><th><i>V</i><sub>s</sub> / <i>V</i><sub>p</sub></th><th><i>N</i><sub>s</sub> / <i>N</i><sub>p</sub></th><th>η (%)</th></tr></thead>
+        <tbody><sc-for list="{{rUp}}" as="r" hint-placeholder-count="3"><tr><td>{{r.no}}</td><td>{{r.vp}}</td><td>{{r.ip}}</td><td>{{r.vs}}</td><td>{{r.is}}</td><td>{{r.rv}}</td><td>{{r.rn}}</td><td>{{r.eta}}</td></tr></sc-for></tbody>
+      </table>
+      </sc-if>
+      <div class="cap" style="margin-top:12pt">Table 3: Observations for the step-down transformer.</div>
+      <sc-if value="{{rDownNone}}" hint-placeholder-val="{{ false }}"><p style="font-style:italic">No step-down readings were recorded.</p></sc-if>
+      <sc-if value="{{rDownHas}}" hint-placeholder-val="{{ true }}">
+      <table aria-label="Step-down observations">
+        <thead><tr><th>No.</th><th><i>V</i><sub>p</sub> (V)</th><th><i>I</i><sub>p</sub> (A)</th><th><i>V</i><sub>s</sub> (V)</th><th><i>I</i><sub>s</sub> (A)</th><th><i>V</i><sub>s</sub> / <i>V</i><sub>p</sub></th><th><i>N</i><sub>s</sub> / <i>N</i><sub>p</sub></th><th>η (%)</th></tr></thead>
+        <tbody><sc-for list="{{rDown}}" as="r" hint-placeholder-count="3"><tr><td>{{r.no}}</td><td>{{r.vp}}</td><td>{{r.ip}}</td><td>{{r.vs}}</td><td>{{r.is}}</td><td>{{r.rv}}</td><td>{{r.rn}}</td><td>{{r.eta}}</td></tr></sc-for></tbody>
+      </table>
+      </sc-if>
+
+      <h2>5&nbsp;&nbsp;Graphs</h2>
+      <figure>
+        <svg viewBox="0 0 360 320" role="img" aria-label="Graph of Vs over Vp against Ns over Np with the ideal line" style="display:block;width:100%;max-width:125mm;height:auto;margin:0 auto;font-family:inherit">
+          <sc-for list="{{rGrid}}" as="t" hint-placeholder-count="6">
+            <line x1="46" x2="346" y1="{{t.y}}" y2="{{t.y}}" stroke="#cfcfcf" stroke-width="1"/>
+            <text x="40" y="{{t.ty}}" text-anchor="end" font-size="12" fill="#000">{{t.lbl}}</text>
+            <text x="{{t.x}}" y="283" text-anchor="middle" font-size="12" fill="#000">{{t.lbl}}</text>
+          </sc-for>
+          <path d="M 46 14 V 264 H 346" fill="none" stroke="#000" stroke-width="1.6"/>
+          <line x1="46" y1="264" x2="346" y2="14" stroke="#000" stroke-width="1.3" stroke-dasharray="6 5"/>
+          <text x="196" y="306" text-anchor="middle" font-size="13" font-weight="700" fill="#000">N<tspan font-size="10" dy="3">s</tspan><tspan dy="-3"> / N</tspan><tspan font-size="10" dy="3">p</tspan></text>
+          <text x="12" y="139" text-anchor="middle" font-size="13" font-weight="700" fill="#000" transform="rotate(-90 12 139)">V<tspan font-size="10" dy="3">s</tspan><tspan dy="-3"> / V</tspan><tspan font-size="10" dy="3">p</tspan></text>
+          <circle cx="62" cy="28" r="5" fill="#000" stroke="#000" stroke-width="1.5"/><text x="72" y="32" font-size="12" fill="#000">step-up</text>
+          <rect x="128" y="23" width="10" height="10" fill="#fff" stroke="#000" stroke-width="1.8"/><text x="144" y="32" font-size="12" fill="#000">step-down</text>
+          <text x="342" y="254" text-anchor="end" font-size="11" fill="#000">dashed: ideal line</text>
+          <sc-for list="{{rPtsUp}}" as="p" hint-placeholder-count="3"><circle cx="{{p.x}}" cy="{{p.y}}" r="5" fill="#000" stroke="#000" stroke-width="1.5"/></sc-for>
+          <sc-for list="{{rPtsDown}}" as="p" hint-placeholder-count="3"><rect x="{{p.x}}" y="{{p.y}}" width="10" height="10" fill="#fff" stroke="#000" stroke-width="1.8"/></sc-for>
+        </svg>
+        <figcaption>Figure 1: Variation of <i>V</i><sub>s</sub> / <i>V</i><sub>p</sub> with <i>N</i><sub>s</sub> / <i>N</i><sub>p</sub> for the recorded readings. The dashed line is the ideal relation <i>V</i><sub>s</sub> / <i>V</i><sub>p</sub> = <i>N</i><sub>s</sub> / <i>N</i><sub>p</sub>.</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="-96 -4 920 384" role="img" aria-label="Oscilloscope traces of the primary and secondary voltages against angle and time" style="display:block;width:100%;height:auto;font-family:inherit">
+          <rect x="0" y="0" width="800" height="320" fill="#fff" stroke="#000" stroke-width="1.8"/>
+          <path d="M 100 0 V 320 M 200 0 V 320 M 300 0 V 320 M 500 0 V 320 M 600 0 V 320 M 700 0 V 320 M 0 80 H 800 M 0 240 H 800" stroke="#b5b5b5" stroke-width="1.2" fill="none"/>
+          <path d="M 400 0 V 320 M 0 160 H 800" stroke="#000" stroke-width="3" fill="none"/>
+          <sc-for list="{{angTicks}}" as="a" hint-placeholder-count="17"><line x1="{{a.x}}" x2="{{a.x}}" y1="{{a.g1}}" y2="{{a.g2}}" stroke="#000" stroke-width="2.2"/></sc-for>
+          <polyline points="{{rWp}}" fill="none" stroke="#000" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+          <polyline points="{{rWs}}" fill="none" stroke="#000" stroke-width="3.4" stroke-dasharray="14 8" stroke-linejoin="round"/>
+          <sc-for list="{{angTicks}}" as="a" hint-placeholder-count="17">
+            <line x1="{{a.x}}" x2="{{a.x}}" y1="320" y2="{{a.b2}}" stroke="#000" stroke-width="2"/>
+            <text x="{{a.x}}" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#000">{{a.lbl}}</text>
+          </sc-for>
+          <text x="-10" y="350" text-anchor="end" font-size="15" font-weight="700" fill="#000">Angle θ</text>
+          <text x="-10" y="374" text-anchor="end" font-size="15" font-weight="700" fill="#000">Time (ms)</text>
+          <text x="0" y="374" text-anchor="middle" font-size="15" font-weight="700" fill="#000">0</text>
+          <text x="200" y="374" text-anchor="middle" font-size="15" font-weight="700" fill="#000">10</text>
+          <text x="400" y="374" text-anchor="middle" font-size="15" font-weight="700" fill="#000">20</text>
+          <text x="600" y="374" text-anchor="middle" font-size="15" font-weight="700" fill="#000">30</text>
+          <text x="800" y="374" text-anchor="middle" font-size="15" font-weight="700" fill="#000">40</text>
+          <text x="-8" y="45" text-anchor="end" font-size="15" font-weight="700" fill="#000">{{scopePos}}</text>
+          <text x="-8" y="165" text-anchor="end" font-size="15" font-weight="700" fill="#000">0</text>
+          <text x="-8" y="285" text-anchor="end" font-size="15" font-weight="700" fill="#000">{{scopeNeg}}</text>
+          <text x="-54" y="160" text-anchor="middle" font-size="16" font-weight="700" fill="#000" transform="rotate(-90 -54 160)">Voltage (V)</text>
+        </svg>
+        <figcaption>Figure 2: Oscilloscope traces of the primary voltage <i>V</i><sub>p</sub> (solid line) and the secondary voltage <i>V</i><sub>s</sub> (dashed line) over two cycles, 0 to 4π or 40 ms at 50 Hz, at the settings in Table 1. {{rScale}}</figcaption>
+      </figure>
+
+      <h2>6&nbsp;&nbsp;Results</h2>
+      <sc-if value="{{rHasRes}}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{rUpHas}}" hint-placeholder-val="{{ true }}"><p>{{rResUp}}</p></sc-if>
+        <sc-if value="{{rDownHas}}" hint-placeholder-val="{{ true }}"><p>{{rResDown}}</p></sc-if>
+      </sc-if>
+      <sc-if value="{{rNoData}}" hint-placeholder-val="{{ false }}"><p style="font-style:italic">No readings have been recorded, so there is nothing to summarise yet.</p></sc-if>
+
+      <div class="sig"><div>Signature of the student</div><div>Signature of the teacher</div></div>
+    </div>
+  </div>
+  </sc-if>
+  <header style="background:#ffffff;border-bottom:1.5px solid #6d8aa0;margin:-16px -16px 0;padding:10px 28px;display:grid;grid-template-columns:90px minmax(0,1fr) 90px;align-items:center;gap:16px">
+    <img src="/_blob/7583dfcd4c8e42475d400a2c5f3ea1c0" alt="The Kalyani School logo" style="display:block;height:140px;width:90px;object-fit:contain">
+    <div style="display:flex;flex-direction:column;gap:4px;text-align:center;min-width:0">
+      <div style="font-size:28px;font-weight:700;color:#1f3b63;line-height:1.2">The Kalyani School, Pune</div>
+      <div style="font-size:17px;color:#222">Physics Investigatory Project: Step-Up and Step-Down Transformer Bench</div>
+    </div>
+    <div aria-hidden="true"></div>
+  </header>
+  <div class="row">
+    <div style="flex:999 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      <div class="play" style="padding:12px 14px">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <div role="status" aria-label="Transformer type indicator" style="display:flex;border:1.5px solid #123b73;border-radius:999px;overflow:hidden;background:#fff">
+            <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+              <span aria-current="{{m.on}}" style="font:700 15px 'Trebuchet MS',Arial,sans-serif;padding:9px 22px;min-height:40px;display:inline-flex;align-items:center;cursor:default;background:{{m.bg}};color:{{m.fg}}">{{m.label}}</span>
+            </sc-for>
+          </div>
+        </div>
+        <svg viewBox="0 0 680 300" role="img" aria-label="Transformer with primary coil on the left, secondary coil on the right, and a load resistor" style="display:block;width:100%;height:auto">
+          <rect x="182" y="40" width="316" height="210" rx="6" fill="#b4bcc8" stroke="#4b5563" stroke-width="2"/>
+          <rect x="262" y="90" width="156" height="110" fill="#f4fbff" stroke="#4b5563" stroke-width="2"/>
+          <text x="340" y="146" text-anchor="middle" font-size="14" fill="#222">Laminated iron core</text>
+          <text x="340" y="166" text-anchor="middle" font-size="13" fill="#222">magnetic flux Φ</text>
+          <path d="M 60 126 V 70 H 222 M 60 174 V 220 H 222 M 458 70 H 540 V 105 M 458 220 H 540 V 195" fill="none" stroke="#222" stroke-width="2.5"/>
+          <path d="M 540 105 V 120 l 10 8 l -20 12 l 20 12 l -20 12 l 20 12 l -10 8 V 195" fill="none" stroke="#222" stroke-width="2.5"/>
+          <circle cx="60" cy="150" r="24" fill="#fff" stroke="#222" stroke-width="2.5"/>
+          <path d="M 46 150 q 7 -16 14 0 t 14 0" fill="none" stroke="#1d5fc4" stroke-width="2.5"/>
+          <sc-for list="{{coils}}" as="c" hint-placeholder-count="12">
+            <ellipse cx="{{c.cx}}" cy="{{c.cy}}" rx="42" ry="{{c.ry}}" fill="none" stroke="{{c.dark}}" stroke-width="6.5"/>
+            <ellipse cx="{{c.cx}}" cy="{{c.cy}}" rx="42" ry="{{c.ry}}" fill="none" stroke="{{c.col}}" stroke-width="3.5"/>
+          </sc-for>
+          <sc-for list="{{dots}}" as="d" hint-placeholder-count="18">
+            <circle cx="{{d.x}}" cy="{{d.y}}" r="4.5" fill="#e0301e" stroke="#7a1409" stroke-width="1" opacity="{{d.o}}"/>
+          </sc-for>
+          <text x="222" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1d5fc4">{{npLabel}}</text>
+          <text x="458" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#a94a0c">{{nsLabel}}</text>
+          <text x="60" y="246" text-anchor="middle" font-size="13" fill="#222">AC supply</text>
+          <rect x="94" y="136" width="82" height="28" rx="5" fill="#fff" stroke="#1d5fc4" stroke-width="2"/>
+          <text x="135" y="156" text-anchor="middle" font-size="15" font-weight="700" fill="#1d5fc4" class="num">{{vpBubble}}</text>
+          <rect x="556" y="130" width="100" height="28" rx="5" fill="#fff" stroke="#a94a0c" stroke-width="2"/>
+          <text x="606" y="150" text-anchor="middle" font-size="15" font-weight="700" fill="#a94a0c" class="num">{{vsBubble}}</text>
+          <text x="606" y="184" text-anchor="middle" font-size="14" fill="#222">{{rlLabel}}</text>
+        </svg>
+      </div>
+
+      <div id="scopeBox" style="container-type:inline-size;position:{{scPos}};inset:{{scInset}};z-index:{{scZ}};display:{{scDisp}};align-items:center;justify-content:center;padding:{{scPad}};overflow:auto;box-sizing:border-box;background:{{scBg}}">
+        <div class="scope {{scCls}}">
+          <i class="screw" style="left:8px;top:8px" aria-hidden="true"></i><i class="screw" style="right:8px;top:8px" aria-hidden="true"></i><i class="screw" style="left:8px;bottom:8px" aria-hidden="true"></i><i class="screw" style="right:8px;bottom:8px" aria-hidden="true"></i>
+          <div class="nm"><span class="etch" style="font-size:14px">Transformer Bench · Scope</span><span class="etch rd">The Kalyani School, Pune</span></div>
+          <div class="scr bezel">
+            <svg viewBox="-72 -4 896 384" role="img" aria-label="Oscilloscope screen showing the primary and secondary voltage waveforms against angle in steps of pi over 4 and against time" style="display:block;width:100%;height:auto">
+              <defs>
+                <radialGradient id="glassG" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2cc0ca"/><stop offset="1" stop-color="#0b7380"/></radialGradient>
+                <radialGradient id="vigG" cx="50%" cy="50%" r="72%"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></radialGradient>
+                <linearGradient id="shineG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.2"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+                <clipPath id="glassC"><rect x="0" y="0" width="800" height="320" rx="18"/></clipPath>
+              </defs>
+              <rect x="0" y="0" width="800" height="320" rx="18" fill="url(#glassG)"/>
+              <g clip-path="url(#glassC)">
+                <path d="M 100 0 V 320 M 200 0 V 320 M 300 0 V 320 M 500 0 V 320 M 600 0 V 320 M 700 0 V 320 M 0 80 H 800 M 0 240 H 800" stroke="#07474f" stroke-opacity="0.75" stroke-width="1.3" fill="none"/>
+                <path d="M 400 0 V 320 M 0 160 H 800" stroke="#052f35" stroke-width="3.5" fill="none"/>
+                <sc-for list="{{angTicks}}" as="a" hint-placeholder-count="17">
+                  <line x1="{{a.x}}" x2="{{a.x}}" y1="{{a.g1}}" y2="{{a.g2}}" stroke="#052f35" stroke-width="2.5"/>
+                </sc-for>
+                <g opacity="{{c1op}}">
+                  <polyline points="{{wpPts}}" fill="none" stroke="#bff3ff" stroke-opacity="0.25" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+                  <polyline points="{{wpPts}}" fill="none" stroke="#f2feff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+                </g>
+                <g opacity="{{c2op}}">
+                  <polyline points="{{wsPts}}" fill="none" stroke="#ff9a1f" stroke-opacity="0.28" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+                  <polyline points="{{wsPts}}" fill="none" stroke="#ffd27a" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+                </g>
+                <rect x="0" y="0" width="800" height="320" fill="url(#vigG)"/>
+                <path d="M 0 0 H 520 L 0 210 Z" fill="url(#shineG)"/>
+                <text x="786" y="28" text-anchor="end" font-size="16" font-weight="700" fill="#052f35">{{scopeNote}}</text>
+              </g>
+              <rect x="0" y="0" width="800" height="320" rx="18" fill="none" stroke="#2b2a25" stroke-width="3"/>
+              <sc-for list="{{angTicks}}" as="a" hint-placeholder-count="17">
+                <line x1="{{a.x}}" x2="{{a.x}}" y1="322" y2="{{a.b2}}" stroke="#2b2a25" stroke-width="2"/>
+                <text x="{{a.x}}" y="348" text-anchor="middle" font-size="12" font-weight="700" fill="#1f1e1a">{{a.lbl}}</text>
+              </sc-for>
+              <text x="-10" y="348" text-anchor="end" font-size="13" font-weight="700" fill="#1f1e1a">Angle θ</text>
+              <text x="-10" y="370" text-anchor="end" font-size="13" font-weight="700" fill="#1f1e1a">Time (ms)</text>
+              <text x="0" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#1f1e1a">0</text>
+              <text x="200" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#1f1e1a">10</text>
+              <text x="400" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#1f1e1a">20</text>
+              <text x="600" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#1f1e1a">30</text>
+              <text x="800" y="370" text-anchor="middle" font-size="13" font-weight="700" fill="#1f1e1a">40</text>
+              <text x="-8" y="45" text-anchor="end" font-size="13" font-weight="700" fill="#1f1e1a" class="num">{{scopePos}}</text>
+              <text x="-8" y="165" text-anchor="end" font-size="13" font-weight="700" fill="#1f1e1a" class="num">0</text>
+              <text x="-8" y="285" text-anchor="end" font-size="13" font-weight="700" fill="#1f1e1a" class="num">{{scopeNeg}}</text>
+              <text x="-54" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1e1a" transform="rotate(-90 -54 160)">Voltage (V)</text>
+            </svg>
+          </div>
+          <div class="lft">
+            <sc-for list="{{chans}}" as="c" hint-placeholder-count="2">
+              <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
+                <button type="button" class="pb" aria-pressed="{{c.on}}" aria-label="Show {{c.name}} trace" onClick="{{c.toggle}}"><span class="led" style="background:{{c.led}};box-shadow:{{c.glow}}"></span><span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.1"><span>{{c.label}}</span><span class="etch" style="font-size:10px">{{c.sub}}</span></span></button>
+                <div class="lcd rd" style="color:{{c.col}}">{{c.pk}}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div class="rgt">
+            <button type="button" class="pb" onClick="{{togglePlay}}" aria-label="{{playLabel}} the animation"><span class="led" style="background:{{runLed}};box-shadow:{{runGlow}}"></span><span>RUN / STOP</span></button>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div class="kwrap">
+                <svg viewBox="0 0 180 180" aria-hidden="true" style="display:block;width:100%;height:100%">
+                  <defs>
+                    <radialGradient id="knobG" cx="35%" cy="30%" r="85%"><stop offset="0" stop-color="#f6f2e2"/><stop offset="1" stop-color="#a09c89"/></radialGradient>
+                    <radialGradient id="knobTop" cx="35%" cy="30%" r="85%"><stop offset="0" stop-color="#efebdb"/><stop offset="1" stop-color="#b9b5a2"/></radialGradient>
+                    <radialGradient id="capG" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ff7a68"/><stop offset="1" stop-color="#a1130c"/></radialGradient>
+                  </defs>
+                  <sc-for list="{{knobTicks}}" as="k" hint-placeholder-count="12">
+                    <line x1="{{k.x1}}" y1="{{k.y1}}" x2="{{k.x2}}" y2="{{k.y2}}" stroke="#2b2a25" stroke-width="2.5" stroke-linecap="round"/>
+                    <text x="{{k.lx}}" y="{{k.ly}}" text-anchor="middle" font-size="12" font-weight="700" fill="#1f1e1a">{{k.lbl}}</text>
+                  </sc-for>
+                  <circle cx="94" cy="96" r="52" fill="#000" opacity="0.25"/>
+                  <g transform="{{knobT}}">
+                    <circle cx="90" cy="90" r="52" fill="url(#knobG)" stroke="#5e5a4d" stroke-width="2"/>
+                    <circle cx="90" cy="90" r="48" fill="none" stroke="#6e6a5e" stroke-width="7" stroke-dasharray="2.6 3.2" opacity="0.55"/>
+                    <circle cx="90" cy="90" r="34" fill="url(#knobTop)" stroke="#6e6a5e" stroke-width="1.5"/>
+                    <circle cx="90" cy="90" r="22" fill="url(#capG)" stroke="#6b0f0a" stroke-width="1.5"/>
+                    <path d="M 90 44 V 60" stroke="#2b2a25" stroke-width="5" stroke-linecap="round"/>
+                  </g>
+                </svg>
+                <input class="kin" type="range" min="0.25" max="3" step="0.25" value="{{speed}}" onInput="{{onSpeed}}" aria-label="Animation speed" aria-valuetext="{{speedText}}">
+              </div>
+              <span class="etch" style="font-size:11px">Speed</span>
+              <span class="lcd" style="color:#9dffb0">{{speedText}}</span>
+            </div>
+            <button type="button" class="pb" onClick="{{toggleFull}}" aria-label="{{fullLabel}}">{{fullShort}}</button>
+          </div>
+        <div class="mtr" aria-live="polite">
+          <sc-for list="{{meters}}" as="m" hint-placeholder-count="7">
+            <div class="mc" style="flex:{{m.grow}} 1 {{m.basis}}">
+              <span class="etch" style="font-size:11px">{{m.k}}</span>
+              <span class="lcd" style="color:{{m.lc}}">{{m.v}}<span style="font-size:12px;margin-left:4px;opacity:.85">{{m.u}}</span></span>
+            </div>
+          </sc-for>
+          <div class="mc" style="flex:0 0 auto;align-items:center;justify-content:flex-end">
+            <span class="etch" style="font-size:11px">Hazard &gt; 36 V</span>
+            <span class="led" style="width:22px;height:22px;background:{{hazLed}};box-shadow:{{hazGlow}}"></span>
+          </div>
+          <sc-if value="{{tooHigh}}" hint-placeholder-val="{{ false }}">
+            <p class="haz">Output above 36 V is not safe for a school lab. Lower Vp or the turns ratio.</p>
+          </sc-if>
+          <p class="fml">η = (Vs × Is) / (Vp × Ip) × 100%</p>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1 1 300px;max-width:360px;min-width:280px;display:flex;flex-direction:column;gap:12px">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+        <div class="panel">
+          <h2 class="ptitle">{{g.title}}</h2>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <sc-for list="{{g.items}}" as="c" hint-placeholder-count="2">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                  <label for="{{c.id}}" style="font-weight:700;font-size:15px">{{c.label}} <span style="font-weight:400;color:#333">{{c.sub}}</span></label>
+                  <span class="valbox"><input id="{{c.id}}" type="number" min="{{c.min}}" max="{{c.max}}" step="{{c.step}}" value="{{c.text}}" onInput="{{c.onNum}}" onBlur="{{c.onBlur}}"><span style="min-width:22px">{{c.unit}}</span></span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                  <button type="button" class="step" aria-label="Decrease {{c.label}}" onClick="{{c.dec}}">−</button>
+                  <input type="range" min="{{c.min}}" max="{{c.max}}" step="{{c.step}}" value="{{c.value}}" aria-label="{{c.label}} slider" onInput="{{c.onRange}}">
+                  <button type="button" class="step" aria-label="Increase {{c.label}}" onClick="{{c.inc}}">+</button>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+      <div class="panel">
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" checked="{{noise}}" onChange="{{toggleNoise}}"><span>Add about 1% meter error to recorded readings, like a real lab.</span></label>
+      </div>
+      <div style="display:flex;justify-content:flex-end">
+        <button type="button" class="btn go" onClick="{{resetAll}}" style="display:flex;align-items:center;gap:8px;border-radius:999px;padding:8px 18px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>
+          Reset all
+        </button>
+      </div>
+      <div style="display:flex;justify-content:flex-end">
+        <button type="button" class="btn" onClick="{{openReport}}" style="display:flex;align-items:center;gap:8px;border-radius:999px;padding:8px 18px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><rect x="7" y="14" width="10" height="7" fill="#fff"/></svg>
+          Print report
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="panel" style="flex:3 1 560px;min-width:0">
+      <h2 class="ptitle">Readings log</h2>
+      <sc-if value="{{hasExamples}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#ffe9a8;border:1.5px solid #7a4d00;border-radius:6px;padding:6px 10px;font-size:15px;margin-bottom:10px">
+          <span>The rows marked EXAMPLE are sample readings so you can see how the table fills. Remove them before you copy your own.</span>
+          <button type="button" class="btn" onClick="{{clearEx}}">Remove examples</button>
+        </div>
+      </sc-if>
+      <div role="tablist" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <button type="button" role="tab" class="btn {{upCls}}" aria-selected="{{tabIsUp}}" onClick="{{showUp}}">Step-up</button>
+        <button type="button" role="tab" class="btn {{downCls}}" aria-selected="{{tabIsDown}}" onClick="{{showDown}}">Step-down</button>
+      </div>
+      <div style="overflow-x:auto;border:1.5px solid #6d6d6d;border-radius:6px">
+        <table aria-label="Recorded readings">
+          <thead><tr><th>No.</th><th>Vp (V)</th><th>Ip (A)</th><th>Vs (V)</th><th>Is (A)</th><th>Vs / Vp</th><th>Ns / Np</th><th>η (%)</th><th></th></tr></thead>
+          <tbody>
+            <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+              <tr><td colspan="9" style="text-align:center;color:#333">No readings yet. Set the bench, then press Record reading.</td></tr>
+            </sc-if>
+            <sc-for list="{{tableRows}}" as="r" hint-placeholder-count="4">
+              <tr><td>{{r.no}}<sc-if value="{{r.ex}}" hint-placeholder-val="{{ false }}"><span class="tag">Example</span></sc-if></td><td>{{r.vp}}</td><td>{{r.ip}}</td><td>{{r.vs}}</td><td>{{r.is}}</td><td>{{r.rv}}</td><td>{{r.rn}}</td><td>{{r.eta}}</td><td style="width:44px;text-align:center;padding:2px"><button type="button" class="del" aria-label="Delete row {{r.no}}" onClick="{{r.del}}">×</button></td></tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+        <button type="button" class="btn go" disabled="{{recDisabled}}" onClick="{{record}}">Record reading</button>
+        <button type="button" class="btn" onClick="{{copy}}">Copy table</button>
+        <button type="button" class="btn" onClick="{{clear}}">{{clearText}}</button>
+        <span role="status" style="font-size:15px;color:#222;opacity:{{statusOp}};transition:opacity .7s ease">{{status}}</span>
+      </div>
+    </div>
+    <div class="panel" style="flex:2 1 340px;min-width:0">
+      <h2 class="ptitle">Vs / Vp against Ns / Np</h2>
+      <svg viewBox="0 0 360 320" role="img" aria-label="Scatter plot of measured voltage ratio against turns ratio with the ideal line" style="display:block;width:100%;height:auto;background:#fff;border:1px solid #bbb;border-radius:6px">
+        <sc-for list="{{grid}}" as="t" hint-placeholder-count="6">
+          <line x1="46" x2="346" y1="{{t.y}}" y2="{{t.y}}" stroke="#d6dbe0" stroke-width="1"/>
+          <text x="40" y="{{t.ty}}" text-anchor="end" font-size="11" fill="#333">{{t.lbl}}</text>
+          <text x="{{t.x}}" y="282" text-anchor="middle" font-size="11" fill="#333">{{t.lbl}}</text>
+        </sc-for>
+        <path d="M 46 14 V 264 H 346" fill="none" stroke="#333" stroke-width="1.5"/>
+        <line x1="46" y1="264" x2="346" y2="14" stroke="#333" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <text x="196" y="302" text-anchor="middle" font-size="12" font-weight="700" fill="#111">Ns / Np</text>
+        <text x="12" y="139" text-anchor="middle" font-size="12" font-weight="700" fill="#111" transform="rotate(-90 12 139)">Vs / Vp</text>
+        <circle cx="62" cy="28" r="5" fill="#c2571a" stroke="#c2571a" stroke-width="2"/><text x="72" y="32" font-size="11" fill="#333">step-up</text>
+        <rect x="118" y="23" width="10" height="10" fill="#2c4a86" stroke="#2c4a86" stroke-width="2"/><text x="134" y="32" font-size="11" fill="#333">step-down</text>
+        <text x="342" y="256" text-anchor="end" font-size="11" fill="#333">dashed: ideal Vs / Vp = Ns / Np</text>
+        <sc-for list="{{ptsUp}}" as="p" hint-placeholder-count="4">
+          <circle cx="{{p.x}}" cy="{{p.y}}" r="5.5" fill="{{p.fill}}" stroke="#c2571a" stroke-width="2"/>
+        </sc-for>
+        <sc-for list="{{ptsDown}}" as="p" hint-placeholder-count="4">
+          <rect x="{{p.x}}" y="{{p.y}}" width="10" height="10" fill="{{p.fill}}" stroke="#2c4a86" stroke-width="2"/>
+        </sc-for>
+      </svg>
+      <p style="margin:8px 0 0;font-size:15px;font-style:italic;color:#222">Points close to the dashed line confirm Vs / Vp = Ns / Np.</p>
+    </div>
+  </div>
+
+  <div class="row" style="background:#1f3b63;color:#fff;border-radius:8px;padding:12px 18px;justify-content:space-between;gap:10px 24px;font-size:15px">
+    <div style="font-weight:700;font-size:18px">Step-Up and Step-Down Transformer Bench</div>
+    <div style="display:flex;flex-direction:column;gap:2px;text-align:right">
+      <span>Physics Investigatory Project, 2026 to 2027</span>
+      <span>Made by <b>Omkar Nitin Lalla</b>, Class XII-A. Guided by <b>Ms. Vandana Sharma</b></span>
+      <span>Built with the help of Claude, an AI assistant from Anthropic.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1480}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.nid = 1;
+    this.state = { vp: 12, np: 100, ns: 200, rl: 50, ls: 3, noise: false, tab: 'up', rows: this.examples(), clearArm: false, status: '', statusOn: false, edit: null, phase: 1.2, paused: false, speed: 1, full: false, ch1: true, ch2: true, report: false };
+  }
+  calc(s) {
+    var ratio = s.ns / s.np, leak = 0.006 * s.ls;
+    var es = s.vp * ratio * (1 - leak), rs = 0.15 * s.ls;
+    var is = es / (s.rl + rs), vs = is * s.rl;
+    var pout = vs * is, pcu = is * is * rs, pcore = s.vp * s.vp * s.ls / 4000;
+    var pin = pout + pcu + pcore, ip = pin / s.vp;
+    return { vs: vs, is: is, ip: ip, eta: pout / pin * 100, rv: vs / s.vp, rn: ratio };
+  }
+  kind(s) { return s.ns > s.np ? 'up' : (s.ns < s.np ? 'down' : 'eq'); }
+  examples() {
+    var self = this, out = [];
+    [[12, 100, 200, 50]].forEach(function (a) { var s = { vp: a[0], np: a[1], ns: a[2], rl: a[3], ls: 3 }, r = self.calc(s); out.push({ id: self.nid++, ex: true, t: 'up', np: s.np, ns: s.ns, vp: s.vp, ip: +r.ip.toFixed(3), vs: +r.vs.toFixed(2), is: +r.is.toFixed(3) }); });
+    [[12, 200, 100, 20]].forEach(function (a) { var s = { vp: a[0], np: a[1], ns: a[2], rl: a[3], ls: 3 }, r = self.calc(s); out.push({ id: self.nid++, ex: true, t: 'down', np: s.np, ns: s.ns, vp: s.vp, ip: +r.ip.toFixed(3), vs: +r.vs.toFixed(2), is: +r.is.toFixed(3) }); });
+    return out;
+  }
+  componentDidMount() {
+    try {
+      var d = JSON.parse(localStorage.getItem('tbench-rows') || 'null');
+      if (d && Array.isArray(d.rows)) { this.nid = d.next || d.rows.length + 1; this.setState({ rows: d.rows }); }
+    } catch (e) {}
+    this.mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.onMq = () => { if ((this.mq && this.mq.matches) || this.state.paused) this.stop(); else this.go(); };
+    if (this.mq && this.mq.addEventListener) this.mq.addEventListener('change', this.onMq);
+    this.onMq();
+  }
+  componentWillUnmount() { this.stop(); if (this.ft) clearTimeout(this.ft); if (this.fsHook) document.removeEventListener('fullscreenchange', this.fsHook); if (this.mq && this.mq.removeEventListener) this.mq.removeEventListener('change', this.onMq); }
+  go() {
+    if (this.raf) return;
+    var last = 0;
+    var tick = (ts) => {
+      var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+      this.setState((st) => ({ phase: st.phase + dt * 2.2 * Math.PI * st.speed }));
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  stop() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; }
+  toggleFull() {
+    if (this.state.full) {
+      this.setState({ full: false });
+      try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+      this.fsOn = false;
+      return;
+    }
+    this.setState({ full: true });
+    try {
+      var el = document.getElementById('scopeBox');
+      if (el && el.requestFullscreen) el.requestFullscreen().then(() => { this.fsOn = true; }, () => {});
+    } catch (e) {}
+    if (!this.fsHook) {
+      this.fsHook = () => { if (!document.fullscreenElement && this.fsOn) { this.fsOn = false; this.setState({ full: false }); } };
+      document.addEventListener('fullscreenchange', this.fsHook);
+    }
+  }
+  save(rows) { try { localStorage.setItem('tbench-rows', JSON.stringify({ rows: rows, next: this.nid })); } catch (e) {} }
+  setVal(k, v, round) {
+    var c = CT.filter(function (x) { return x.k === k; })[0];
+    v = Math.min(c.max, Math.max(c.min, v));
+    if (round) v = Math.round(v / c.step) * c.step;
+    v = +v.toFixed(2);
+    var o = {}; o[k] = v; this.setState(o);
+  }
+  setAll(o) { this.setState(Object.assign({ edit: null }, o)); }
+  openReport() { this.stop(); this.setState({ report: true }); }
+  closeReport() { this.setState({ report: false }); if (!this.state.paused && !(this.mq && this.mq.matches)) this.go(); }
+  printReport() { try { window.print(); } catch (e) {} }
+  flash(msg) {
+    this.setState({ status: msg, statusOn: true });
+    if (this.ft) clearTimeout(this.ft);
+    this.ft = setTimeout(() => this.setState({ statusOn: false }), 3000);
+  }
+  record() {
+    var now = Date.now(); if (this.lastRec && now - this.lastRec < 600) return; this.lastRec = now;
+    var st = this.state, k = this.kind(st); if (k === 'eq' || k !== st.tab) return;
+    var r = this.calc(st), j = (x) => st.noise ? x * (1 + (Math.random() - 0.5) * 0.02) : x;
+    var row = { id: this.nid++, ex: false, t: k, np: st.np, ns: st.ns, vp: +j(st.vp).toFixed(2), ip: +j(r.ip).toFixed(3), vs: +j(r.vs).toFixed(2), is: +j(r.is).toFixed(3) };
+    var rows = st.rows.concat([row]);
+    this.save(rows);
+    this.setState({ rows: rows, tab: k, clearArm: false });
+    this.flash('Recorded reading ' + rows.filter(function (x) { return x.t === k; }).length + ' in the ' + (k === 'up' ? 'step-up' : 'step-down') + ' table.');
+  }
+  copy() {
+    var st = this.state, f = (x, d) => Number(x).toFixed(d);
+    var list = st.rows.filter(function (r) { return r.t === st.tab && !r.ex; });
+    if (!list.length) list = st.rows.filter(function (r) { return r.t === st.tab; });
+    var txt = ['No.\tVp (V)\tIp (A)\tVs (V)\tIs (A)\tVs/Vp\tNs/Np\tη (%)'].concat(list.map(function (r, i) { return [i + 1, f(r.vp, 2), f(r.ip, 3), f(r.vs, 2), f(r.is, 3), f(r.vs / r.vp, 3), f(r.ns / r.np, 3), f(r.vs * r.is / (r.vp * r.ip) * 100, 1)].join('\t'); })).join('\n');
+    var ok = () => this.flash('Copied. Paste into Word or Excel.');
+    var fail = () => {
+      var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+      var done = false; try { done = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      this.flash(done ? 'Copied. Paste into Word or Excel.' : 'Copy was blocked. Select the table and copy it by hand.');
+    };
+    try { navigator.clipboard.writeText(txt).then(ok, fail); } catch (e) { fail(); }
+  }
+  renderVals() {
+    var st = this.state, self = this, R = this.calc(st), k = this.kind(st);
+    var f = function (x, d) { return Number(x).toFixed(d); };
+    var phase = st.phase;
+
+    // coils
+    var loops = function (n) { return Math.round(3 + 11 * (n - 10) / 490); };
+    var coils = [];
+    [[222, st.np, '#1d5fc4', '#0c2d63'], [458, st.ns, '#e2792b', '#7a3406']].forEach(function (c) {
+      var n = loops(c[1]), top = 62, bot = 228, step = (bot - top) / n;
+      for (var i = 0; i < n; i++) coils.push({ cx: c[0], cy: top + step * (i + 0.5), ry: Math.min(8, step * 0.38), col: c[2], dark: c[3] });
+    });
+
+    // flux dots
+    var PATH = [[232, 65], [448, 65], [448, 225], [232, 225]], LEN = [216, 160, 216, 160], TOT = 752;
+    var pos = function (d) {
+      d = ((d % TOT) + TOT) % TOT;
+      for (var i = 0; i < 4; i++) {
+        if (d <= LEN[i]) { var a = PATH[i], b = PATH[(i + 1) % 4], t = d / LEN[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+        d -= LEN[i];
+      }
+      return PATH[0];
+    };
+    var flux = Math.sin(phase), amp = 70 * Math.min(1, 0.35 + st.vp / 24 * 0.65), dots = [];
+    for (var i = 0; i < 18; i++) { var p = pos(i * (TOT / 18) + amp * flux); dots.push({ x: p[0], y: p[1], o: 0.45 + 0.5 * Math.abs(Math.cos(phase)) }); }
+
+    // waves
+    var pk = Math.max(st.vp, R.vs) * Math.SQRT2, sc = 120 / pk, wp = [], ws = [];
+    for (var x = 0; x <= 800; x += 5) {
+      var th = -phase + x / 800 * Math.PI * 4;
+      wp.push(x + ',' + (160 - Math.sin(th) * st.vp * Math.SQRT2 * sc).toFixed(1));
+      ws.push(x + ',' + (160 - Math.sin(th) * R.vs * Math.SQRT2 * sc).toFixed(1));
+    }
+    var gcd = function (a, b) { return b ? gcd(b, a % b) : a; };
+    var angTicks = [];
+    for (var ai = 0; ai <= 16; ai++) {
+      var g = ai ? gcd(ai, 4) : 4, nn = ai / g, dd = 4 / g, lbl = ai === 0 ? '0' : ((nn === 1 ? '' : nn) + 'π' + (dd === 1 ? '' : '/' + dd));
+      var tl = ai % 2 === 0 ? 12 : 7;
+      angTicks.push({ x: ai * 50, lbl: lbl, g1: 160 - tl, g2: 160 + tl, b2: 322 + tl });
+    }
+    var kt = [];
+    for (var ki = 0; ki < 12; ki++) {
+      var ka = (-135 + ki * 270 / 11) * Math.PI / 180, ks = Math.sin(ka), kc = Math.cos(ka);
+      kt.push({ x1: 90 + 66 * ks, y1: 90 - 66 * kc, x2: 90 + 76 * ks, y2: 90 - 76 * kc, lx: 90 + 90 * ks, ly: 90 - 90 * kc + 4, lbl: ki === 0 ? '0.25' : ki === 3 ? '1' : ki === 7 ? '2' : ki === 11 ? '3' : '' });
+    }
+    var knobDeg = -135 + (st.speed - 0.25) / 2.75 * 270;
+    var chans = [
+      { label: 'CH 1', sub: 'Primary', name: 'CH 1 primary', on: st.ch1, led: st.ch1 ? '#7ee7ff' : '#3a4a50', glow: st.ch1 ? '0 0 9px #7ee7ff' : 'none', col: '#7ee7ff', pk: f(st.vp * Math.SQRT2, 1) + ' V pk', toggle: function () { self.setState({ ch1: !self.state.ch1 }); } },
+      { label: 'CH 2', sub: 'Secondary', name: 'CH 2 secondary', on: st.ch2, led: st.ch2 ? '#ffb347' : '#4a3b20', glow: st.ch2 ? '0 0 9px #ffb347' : 'none', col: '#ffb347', pk: f(R.vs * Math.SQRT2, 1) + ' V pk', toggle: function () { self.setState({ ch2: !self.state.ch2 }); } }
+    ];
+
+    // controls
+    var groupsDef = [['Primary coil', ['vp', 'np']], ['Secondary coil', ['ns']], ['Load and losses', ['rl', 'ls']]];
+    var groups = groupsDef.map(function (g) {
+      return { title: g[0], items: g[1].map(function (key) {
+        var c = CT.filter(function (x) { return x.k === key; })[0], v = st[key];
+        return {
+          id: 'in_' + key, label: c.label, sub: c.sub, unit: c.unit, min: c.min, max: c.max, step: c.step, value: v,
+          text: st.edit && st.edit.k === key ? st.edit.text : String(v),
+          onRange: function (e) { self.setState({ edit: null }); self.setVal(key, parseFloat(e.target.value), false); },
+          onNum: function (e) { var t = e.target.value, n = parseFloat(t); self.setState({ edit: { k: key, text: t } }); if (!isNaN(n)) self.setVal(key, n, false); },
+          onBlur: function () { self.setState({ edit: null }); },
+          dec: function () { self.setState({ edit: null }); self.setVal(key, v - c.step, true); },
+          inc: function () { self.setState({ edit: null }); self.setVal(key, v + c.step, true); }
+        };
+      }) };
+    });
+    var modes = [['Step-up', 'up', '#b3510f'], ['Step-down', 'down', '#2c5aa0']].map(function (a) {
+      var on = k === a[1];
+      return { label: a[0], on: on, bg: on ? a[2] : '#ffffff', fg: on ? '#ffffff' : '#111111',
+        pick: function () {
+          var s = self.state, np = s.np, ns = s.ns;
+          if (a[1] === 'up' && ns <= np) { if (ns < np) { np = s.ns; ns = s.np; } else { np = 100; ns = 200; } }
+          if (a[1] === 'down' && ns >= np) { if (ns > np) { np = s.ns; ns = s.np; } else { np = 200; ns = 100; } }
+          self.setAll({ np: np, ns: ns }); self.setState({ tab: a[1], clearArm: false });
+        } };
+    });
+
+    // meters
+    var CY = '#7fe3ff', AM = '#ffc15a', GR = '#9dffb0';
+    var meters = [
+      { k: 'Vp', v: f(st.vp, 2), u: 'V', lc: CY, grow: 1, basis: '78px' }, { k: 'Ip', v: f(R.ip, 3), u: 'A', lc: CY, grow: 1, basis: '78px' },
+      { k: 'Vs', v: f(R.vs, 2), u: 'V', lc: AM, grow: 1, basis: '78px' }, { k: 'Is', v: f(R.is, 3), u: 'A', lc: AM, grow: 1, basis: '78px' },
+      { k: 'Vs / Vp', v: f(R.rv, 3), u: '', lc: GR, grow: 1, basis: '78px' }, { k: 'Ns / Np', v: f(R.rn, 3), u: '', lc: GR, grow: 1, basis: '78px' },
+      { k: 'Efficiency', v: f(R.eta, 1), u: '%', lc: GR, grow: 1.4, basis: '96px' }
+    ];
+
+    // log
+    var rows = st.rows, list = rows.filter(function (r) { return r.t === st.tab; });
+    var tableRows = list.map(function (r, i) {
+      return { no: i + 1, ex: r.ex, vp: f(r.vp, 2), ip: f(r.ip, 3), vs: f(r.vs, 2), is: f(r.is, 3), rv: f(r.vs / r.vp, 3), rn: f(r.ns / r.np, 3), eta: f(r.vs * r.is / (r.vp * r.ip) * 100, 1),
+        del: function () { var nr = self.state.rows.filter(function (x) { return x.id !== r.id; }); self.save(nr); self.setState({ rows: nr, clearArm: false }); } };
+    });
+
+    // graph
+    var mx = 0.5; rows.forEach(function (r) { mx = Math.max(mx, r.ns / r.np, r.vs / r.vp); });
+    var nice = [0.5, 1, 2, 3, 4, 5, 6, 8, 10]; mx = nice.filter(function (v) { return v >= mx * 1.05; })[0] || Math.ceil(mx);
+    var X = function (v) { return 46 + v / mx * 300; }, Y = function (v) { return 264 - v / mx * 250; };
+    var grid = []; for (var gi = 0; gi <= 5; gi++) { var gv = mx * gi / 5; grid.push({ y: Y(gv), ty: Y(gv) + 4, x: X(gv), lbl: +gv.toFixed(2) }); }
+    var ptsUp = [], ptsDown = [];
+    rows.forEach(function (r) {
+      var cx = X(r.ns / r.np), cy = Y(r.vs / r.vp);
+      if (r.t === 'up') ptsUp.push({ x: cx, y: cy, fill: r.ex ? '#ffffff' : '#c2571a' });
+      else ptsDown.push({ x: cx - 5, y: cy - 5, fill: r.ex ? '#ffffff' : '#2c4a86' });
+    });
+
+    // report
+    var realRows = rows.filter(function (r) { return !r.ex; });
+    var rmk = function (t) { return realRows.filter(function (r) { return r.t === t; }).map(function (r, i) { return { no: i + 1, vp: f(r.vp, 2), ip: f(r.ip, 3), vs: f(r.vs, 2), is: f(r.is, 3), rv: f(r.vs / r.vp, 3), rn: f(r.ns / r.np, 3), eta: f(r.vs * r.is / (r.vp * r.ip) * 100, 1) }; }); };
+    var rUp = rmk('up'), rDown = rmk('down');
+    var rsum = function (t, name) {
+      var a = realRows.filter(function (r) { return r.t === t; }); if (!a.length) return '';
+      var etas = a.map(function (r) { return r.vs * r.is / (r.vp * r.ip) * 100; });
+      var devs = a.map(function (r) { return Math.abs((r.vs / r.vp) / (r.ns / r.np) - 1) * 100; });
+      var e1 = f(Math.min.apply(null, etas), 1), e2 = f(Math.max.apply(null, etas), 1);
+      return 'In the ' + name + ' transformer, ' + a.length + (a.length === 1 ? ' reading was' : ' readings were') + ' recorded. ' + (e1 === e2 ? 'The efficiency was ' + e1 + '%' : 'The efficiency ranged from ' + e1 + '% to ' + e2 + '%') + ', and the measured ratio Vs / Vp differed from Ns / Np by at most ' + f(Math.max.apply(null, devs), 1) + '%.';
+    };
+    var rmx = 0.5; realRows.forEach(function (r) { rmx = Math.max(rmx, r.ns / r.np, r.vs / r.vp); });
+    rmx = nice.filter(function (v) { return v >= rmx * 1.05; })[0] || Math.ceil(rmx);
+    var RX = function (v) { return 46 + v / rmx * 300; }, RY = function (v) { return 264 - v / rmx * 250; };
+    var rGrid = []; for (var rgi = 0; rgi <= 5; rgi++) { var rgv = rmx * rgi / 5; rGrid.push({ y: RY(rgv), ty: RY(rgv) + 4, x: RX(rgv), lbl: +rgv.toFixed(2) }); }
+    var rPtsUp = [], rPtsDown = [];
+    realRows.forEach(function (r) { var cx = RX(r.ns / r.np), cy = RY(r.vs / r.vp); if (r.t === 'up') rPtsUp.push({ x: cx, y: cy }); else rPtsDown.push({ x: cx - 5, y: cy - 5 }); });
+    var rWp = [], rWs = [];
+    for (var rx = 0; rx <= 800; rx += 5) { var rth = rx / 800 * Math.PI * 4; rWp.push(rx + ',' + (160 - Math.sin(rth) * st.vp * Math.SQRT2 * sc).toFixed(1)); rWs.push(rx + ',' + (160 - Math.sin(rth) * R.vs * Math.SQRT2 * sc).toFixed(1)); }
+    var rSet = [
+      { k: 'Type of transformer', v: k === 'up' ? 'Step-up' : (k === 'down' ? 'Step-down' : '1 : 1 (equal turns)') },
+      { k: 'Primary voltage Vp (AC, 50 Hz)', v: f(st.vp, 1) + ' V' },
+      { k: 'Primary turns Np', v: String(st.np) },
+      { k: 'Secondary turns Ns', v: String(st.ns) },
+      { k: 'Load resistance R', v: st.rl + ' Ω' },
+      { k: 'Real-world losses setting (0 is ideal)', v: String(st.ls) },
+      { k: 'Meter error on recorded readings', v: st.noise ? 'About 1% added' : 'None' }
+    ];
+    var rResUp = rsum('up', 'step-up'), rResDown = rsum('down', 'step-down');
+
+    return {
+      showReport: st.report, openReport: function () { self.openReport(); }, closeReport: function () { self.closeReport(); }, printReport: function () { self.printReport(); },
+      rDate: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), rSet: rSet,
+      rUp: rUp, rDown: rDown, rUpHas: rUp.length > 0, rUpNone: rUp.length === 0, rDownHas: rDown.length > 0, rDownNone: rDown.length === 0,
+      rResUp: rResUp, rResDown: rResDown, rHasRes: realRows.length > 0, rNoData: realRows.length === 0,
+      rGrid: rGrid, rPtsUp: rPtsUp, rPtsDown: rPtsDown, rWp: rWp.join(' '), rWs: rWs.join(' '),
+      rScale: 'Scale: 5 ms per division horizontally and ' + f(pk / 1.5, 1) + ' V per division vertically.',
+      angTicks: angTicks, knobTicks: kt, knobT: 'rotate(' + knobDeg + ' 90 90)', chans: chans, c1op: st.ch1 ? 1 : 0, c2op: st.ch2 ? 1 : 0,
+      runLed: st.paused ? '#4a3b20' : '#ffb347', runGlow: st.paused ? 'none' : '0 0 9px #ffb347',
+      fullShort: st.full ? 'EXIT' : 'EXPAND',
+      scDisp: st.full ? 'flex' : 'block', scPad: st.full ? '16px' : '0', scCls: st.full ? 'full' : 'mini',
+      scBg: st.full ? 'radial-gradient(circle at 50% 40%,#3a372f,#14130f)' : 'transparent',
+      scopeNote: '5 ms/div · ' + f(pk / 1.5, 1) + ' V/div',
+      speed: st.speed, speedText: f(st.speed, 2).replace(/0$/, '') + '×',
+      onSpeed: function (e) { self.setState({ speed: parseFloat(e.target.value) }); },
+      isFull: st.full, notFull: !st.full, fullLabel: st.full ? 'Exit full screen' : 'Full screen',
+      scPos: st.full ? 'fixed' : 'static', scInset: st.full ? '0' : 'auto', scZ: st.full ? '60' : 'auto',
+      toggleFull: function () { self.toggleFull(); },
+      scopePos: '+' + f(pk, 1), scopeNeg: '−' + f(pk, 1),
+      paused: st.paused, running: !st.paused, playLabel: st.paused ? 'Play' : 'Pause',
+      togglePlay: function () { var p = !self.state.paused; self.setState({ paused: p }); if (p) self.stop(); else if (!(self.mq && self.mq.matches)) self.go(); },
+      coils: coils, dots: dots, wpPts: wp.join(' '), wsPts: ws.join(' '), groups: groups, modes: modes, meters: meters,
+      badgeText: k === 'up' ? 'Step-up' : (k === 'down' ? 'Step-down' : '1 : 1 isolation'),
+      badgeBg: k === 'up' ? '#b3510f' : (k === 'down' ? '#2c5aa0' : '#4a5563'),
+      scaleNote: k === 'up' ? 'The secondary voltage is larger and the secondary current is smaller than the primary current.' : (k === 'down' ? 'The secondary voltage is smaller and the secondary current is larger than the primary current.' : 'Equal turns give nearly equal voltage. Choose different turns to step up or down.'),
+      npLabel: 'Np = ' + st.np + ' turns', nsLabel: 'Ns = ' + st.ns + ' turns',
+      vpBubble: f(st.vp, 1) + ' V', vsBubble: f(R.vs, 1) + ' V', rlLabel: st.rl + ' Ω',
+      hazLed: R.vs > 36 ? '#ff3b1f' : '#3a1a12', hazGlow: R.vs > 36 ? '0 0 12px #ff3b1f' : 'none',
+      tooHigh: R.vs > 36, noise: st.noise,
+      toggleNoise: function (e) { self.setState({ noise: e.target.checked }); },
+      resetAll: function () { self.setAll({ vp: 12, np: 100, ns: 200, rl: 50, ls: 3, noise: false }); },
+      hasExamples: rows.some(function (r) { return r.ex; }),
+      clearEx: function () { var nr = self.state.rows.filter(function (r) { return !r.ex; }); self.save(nr); self.setState({ rows: nr }); },
+      upCls: st.tab === 'up' ? 'sel' : '', downCls: st.tab === 'down' ? 'sel' : '', tabIsUp: st.tab === 'up', tabIsDown: st.tab === 'down',
+      showUp: function () { self.setState({ tab: 'up', clearArm: false }); }, showDown: function () { self.setState({ tab: 'down', clearArm: false }); },
+      noRows: list.length === 0, tableRows: tableRows,
+      recDisabled: k === 'eq' || k !== st.tab, record: function () { self.record(); }, copy: function () { self.copy(); },
+      clearText: st.clearArm ? 'Press again to clear' : 'Clear this table',
+      clear: function () {
+        if (!self.state.clearArm) { self.setState({ clearArm: true }); return; }
+        var nr = self.state.rows.filter(function (r) { return r.t !== self.state.tab; }); self.save(nr); self.setState({ rows: nr, clearArm: false });
+      },
+      status: (k !== 'eq' && k !== st.tab) ? 'The bench is set to ' + (k === 'up' ? 'step-up' : 'step-down') + '. Open the ' + (k === 'up' ? 'Step-up' : 'Step-down') + ' tab to record.' : st.status, statusOp: (k !== 'eq' && k !== st.tab) || st.statusOn ? 1 : 0, grid: grid, ptsUp: ptsUp, ptsDown: ptsDown
+    };
+  }
+}
+var CT = [
+  { k: 'vp', label: 'Primary voltage', sub: 'Vp, AC at 50 Hz', unit: 'V', min: 1, max: 24, step: 0.5 },
+  { k: 'np', label: 'Primary turns', sub: 'Np', unit: '', min: 10, max: 500, step: 10 },
+  { k: 'ns', label: 'Secondary turns', sub: 'Ns', unit: '', min: 10, max: 500, step: 10 },
+  { k: 'rl', label: 'Load resistance', sub: 'R', unit: 'Ω', min: 5, max: 500, step: 5 },
+  { k: 'ls', label: 'Real-world losses', sub: '0 is ideal', unit: '', min: 0, max: 10, step: 0.5 }
+];
+</script>
+</body>
+</html>
